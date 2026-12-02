@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
+import { Leaderboard } from '../components/Leaderboard';
 import { ReviewSlider, type ReviewItem } from '../components/ReviewSlider';
 import { ScoringRules } from '../components/ScoringRules';
 import { BASE_POINTS, MAX_SPEED_BONUS, resultVerdict } from '../game/quiz';
@@ -9,6 +10,7 @@ import styles from './ResultPage.module.css';
 
 /** Данные, которые экран игры передаёт сюда через состояние роутера. */
 export interface ResultState {
+  round?: string;
   points: number;
   total: number;
   items: ReviewItem[];
@@ -51,7 +53,7 @@ export function ResultPage() {
       )}
 
       <div className={styles.actions}>
-        <Button size="lg" onClick={() => navigate({ pathname: '/play', search })} autoFocus>
+        <Button size="lg" onClick={() => navigate({ pathname: '/play', search }, { state: { ranked: Boolean(result.round) } })} autoFocus>
           ↻ Сыграть ещё
         </Button>
         <Button variant="secondary" onClick={() => navigate({ pathname: '/catalog', search })}>
@@ -62,6 +64,7 @@ export function ResultPage() {
         </Button>
       </div>
 
+      <Leaderboard key={result.round} round={result.round} points={points} />
       <ol className={styles.list}>
         {items.map(({ question, correct }, i) => (
           <li key={question.id}>

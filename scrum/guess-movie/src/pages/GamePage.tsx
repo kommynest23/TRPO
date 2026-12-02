@@ -12,19 +12,20 @@ import {
   createQuizState,
   quizReducer,
   REVEAL_TIME_SEC,
+  ROUND_SIZE,
 } from '../game/quiz';
 import { QUESTION_TYPE_LABELS, QUESTION_TYPE_PROMPTS, type Question } from '../types/question';
 import type { ResultState } from './ResultPage';
 import styles from './GamePage.module.css';
 
 export function GamePage() {
-  const { key, search } = useLocation();
+  const { key, search, state } = useLocation();
   const questions = filterQuestions(QUESTIONS, readFilters(new URLSearchParams(search)));
   if (!questions.length) return <Navigate to={{ pathname: '/catalog', search }} replace />;
-  return <QuizRound key={key} bank={questions} search={search} />;
+  return <QuizRound key={key} bank={questions} search={search} ranked={state?.ranked === true && !search} />;
 }
 
-function QuizRound({ bank, search }: { bank: Question[]; search: string }) {
+function QuizRound({ bank, search, ranked }: { bank: Question[]; search: string; ranked: boolean }) {
   const navigate = useNavigate();
   const [state, dispatch] = useReducer(quizReducer, undefined, () =>
     createQuizState(buildRound(bank), performance.now()),
@@ -57,6 +58,7 @@ function QuizRound({ bank, search }: { bank: Question[]; search: string }) {
   useEffect(() => {
     if (phase !== 'finished') return;
     const result: ResultState = {
+      round: ranked && questions.length === ROUND_SIZE ? makeRoundId() : undefined,
       points: score,
       total: questions.length,
       items: questions.map((q, i) => ({
@@ -66,7 +68,7 @@ function QuizRound({ bank, search }: { bank: Question[]; search: string }) {
       })),
     };
     navigate({ pathname: '/result', search }, { replace: true, state: result });
-  }, [phase, score, questions, answers, navigate, search]);
+  }, [phase, score, questions, answers, navigate, search, ranked]);
 
   // Ответ с клавиатуры: клавиши 1–4.
   useEffect(() => {
@@ -138,4 +140,10 @@ function QuizRound({ bank, search }: { bank: Question[]; search: string }) {
       </section>
     </main>
   );
+}
+
+// getRandomValues работает и при открытии игры по HTTP в локальной сети.
+function makeRoundId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
