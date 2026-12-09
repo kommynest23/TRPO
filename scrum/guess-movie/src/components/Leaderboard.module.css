@@ -1,0 +1,28 @@
+.panel {
+  width: min(100%, 38rem);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.panel h2 { font: 700 1.5rem var(--font-display); }
+.panel p { color: var(--color-text-muted); margin-bottom: 0; }
+.panel table { width: 100%; border-collapse: collapse; margin-top: var(--space-4); }
+.panel th, .panel td { padding: var(--space-2); border-bottom: 1px solid var(--color-border); }
+.panel td { overflow-wrap: anywhere; }
+.panel th:last-child, .panel td:last-child { text-align: right; }
+.current { color: var(--color-accent); font-weight: bold; }
+.form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin-top: var(--space-4); }
+.form label { flex: 1; min-width: min(12rem, 100%); }
+.form input {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-1);
+  padding: var(--space-3);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
