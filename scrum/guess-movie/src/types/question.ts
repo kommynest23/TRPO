@@ -63,3 +63,9 @@ export const QUESTION_TYPE_PROMPTS: Record<QuestionType, string> = {
   quote: 'Из какого фильма эта цитата?',
   soundtrack: 'Из какого фильма эта музыка?',
 };
+
+export const FILTER_OPTIONS = {
+  type: QUESTION_TYPE_LABELS,
+  genre: GENRE_LABELS,
+  difficulty: DIFFICULTY_LABELS,
+};

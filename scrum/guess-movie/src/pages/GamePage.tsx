@@ -4,7 +4,7 @@ import { AnswerOptions } from '../components/AnswerOptions';
 import { QuestionMedia } from '../components/QuestionMedia';
 import { RevealPanel, type RevealStatus } from '../components/RevealPanel';
 import { Timer } from '../components/Timer';
-import { QUESTIONS } from '../data/questions';
+import { useQuestionBank } from '../game/useQuestionBank';
 import { filterQuestions, readFilters } from '../game/filters';
 import {
   ANSWER_TIME_SEC,
@@ -20,7 +20,10 @@ import styles from './GamePage.module.css';
 
 export function GamePage() {
   const { key, search, state } = useLocation();
-  const questions = filterQuestions(QUESTIONS, readFilters(new URLSearchParams(search)));
+  const { bank, status } = useQuestionBank();
+  if (!bank) return <main className={styles.page}><Link to="/">На главную</Link><p role="status">{status}</p></main>;
+  if (state?.ranked && bank.length < ROUND_SIZE) return <Navigate to="/" replace />;
+  const questions = filterQuestions(bank, readFilters(new URLSearchParams(search)));
   if (!questions.length) return <Navigate to={{ pathname: '/catalog', search }} replace />;
   return <QuizRound key={key} bank={questions} search={search} ranked={state?.ranked === true && !search} />;
 }

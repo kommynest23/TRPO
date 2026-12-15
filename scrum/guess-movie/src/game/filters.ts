@@ -1,15 +1,5 @@
-import {
-  DIFFICULTY_LABELS,
-  GENRE_LABELS,
-  QUESTION_TYPE_LABELS,
-  type Question,
-} from '../types/question';
-
-export const FILTER_OPTIONS = {
-  type: QUESTION_TYPE_LABELS,
-  genre: GENRE_LABELS,
-  difficulty: DIFFICULTY_LABELS,
-};
+import { FILTER_OPTIONS, type Question } from '../types/question';
+export { FILTER_OPTIONS } from '../types/question';
 
 export type QuizFilters = Partial<Pick<Question, keyof typeof FILTER_OPTIONS>>;
 
