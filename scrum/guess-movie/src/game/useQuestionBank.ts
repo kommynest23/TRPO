@@ -15,5 +15,5 @@ export function useQuestionBank() {
       .catch(() => { if (!controller.signal.aborted) setError('Не удалось загрузить вопросы. Обновите страницу.'); });
     return () => controller.abort();
   }, []);
-  return { bank, setBank, status: error || (bank === null ? 'Загружаем вопросы…' : '') };
+  return { bank, setBank, error, status: error || (bank === null ? 'Загружаем вопросы…' : '') };
 }

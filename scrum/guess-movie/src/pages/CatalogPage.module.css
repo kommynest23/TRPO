@@ -90,3 +90,10 @@
 .card button {
   justify-self: start;
 }
+
+@media (max-width: 560px) {
+  .filters { grid-template-columns: 1fr; }
+  .field select { font-size: 1rem; }
+  .card { padding: var(--space-4); }
+  .card button { justify-self: stretch; }
+}

@@ -72,8 +72,10 @@
 
 .quote {
   margin: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
   padding: var(--space-6);
   font-family: var(--font-display);
@@ -85,6 +87,13 @@
 
 .quoteMark {
   color: var(--color-accent);
+}
+
+@media (max-width: 560px), (max-height: 650px) {
+  .audioBox { padding: var(--space-3); gap: var(--space-2); }
+  .audioIcon { font-size: 2rem; }
+  .audio { min-width: 0; }
+  .quote { padding: var(--space-3); font-size: 1.1rem; }
 }
 
 @keyframes pulse {

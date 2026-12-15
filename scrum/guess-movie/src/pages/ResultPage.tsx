@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Leaderboard } from '../components/Leaderboard';
+import { ResultCard } from '../components/ResultCard';
 import { ReviewSlider, type ReviewItem } from '../components/ReviewSlider';
 import { ScoringRules } from '../components/ScoringRules';
 import { BASE_POINTS, MAX_SPEED_BONUS, resultVerdict } from '../game/quiz';
@@ -23,6 +24,10 @@ export function ResultPage() {
   const [slide, setSlide] = useState(0);
   const sliderRef = useRef<HTMLDivElement>(null);
 
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   // Зашли на /result напрямую, без сыгранного раунда.
   if (!result) return <Navigate to="/" replace />;
 
@@ -36,6 +41,9 @@ export function ResultPage() {
 
   return (
     <main className={styles.page}>
+      <header className={styles.header}>
+        <Link className={styles.logo} to="/">Угадай кино</Link>
+      </header>
       <p className={styles.eyebrow}>Раунд завершён</p>
       <div className={styles.score} aria-label={`Верных ответов: ${correctCount} из ${total}`}>
         <span className={styles.scoreValue}>{correctCount}</span>
@@ -48,12 +56,13 @@ export function ResultPage() {
             Очки: <strong>{points}</strong> из {total * (BASE_POINTS + MAX_SPEED_BONUS)}
             {' · '}Бонус за скорость: +{points - correctCount * BASE_POINTS}
           </p>
+          <ResultCard correct={correctCount} total={total} points={points} />
           <ScoringRules />
         </>
       )}
 
       <div className={styles.actions}>
-        <Button size="lg" onClick={() => navigate({ pathname: '/play', search }, { state: { ranked: Boolean(result.round) } })} autoFocus>
+        <Button size="lg" onClick={() => navigate({ pathname: '/play', search }, { state: { ranked: Boolean(result.round) } })}>
           ↻ Сыграть ещё
         </Button>
         <Button variant="secondary" onClick={() => navigate({ pathname: '/catalog', search })}>

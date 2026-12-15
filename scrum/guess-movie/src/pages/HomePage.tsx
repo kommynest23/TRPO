@@ -3,7 +3,7 @@ import { useQuestionBank } from '../game/useQuestionBank';
 import { Button } from '../components/Button';
 import { Leaderboard } from '../components/Leaderboard';
 import { ScoringRules } from '../components/ScoringRules';
-import { ANSWER_TIME_SEC, ROUND_SIZE } from '../game/quiz';
+import { ANSWER_TIME_SEC, INPUT_TIME_SEC, ROUND_SIZE } from '../game/quiz';
 import { QUESTION_TYPE_LABELS } from '../types/question';
 import styles from './HomePage.module.css';
 
@@ -18,8 +18,8 @@ export function HomePage() {
       <p className={styles.eyebrow}>Кино-викторина</p>
       <h1 className={styles.title}>Угадай кино</h1>
       <p className={styles.lead}>
-        {ROUND_SIZE} вопросов вперемешку: кадры, постеры, цитаты и саундтреки. На каждый вопрос —{' '}
-        {ANSWER_TIME_SEC} секунд и четыре варианта ответа.
+        {ROUND_SIZE} вопросов вперемешку: кадры, постеры, цитаты и саундтреки.
+        На выбор ответа — {ANSWER_TIME_SEC} секунд, на ввод названия — {INPUT_TIME_SEC}.
       </p>
 
       <ScoringRules />

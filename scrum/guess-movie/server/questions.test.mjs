@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'vite';
 import { questionsPlugin } from './questions.mjs';
+import { DatabaseSync } from 'node:sqlite';
 import { FILTER_OPTIONS } from '../src/types/question';
 import { QUESTIONS } from '../src/data/questions';
 import { filterQuestions } from '../src/game/filters';
@@ -12,8 +13,8 @@ import { buildRound } from '../src/game/quiz';
 const draft = { ...QUESTIONS[0], text: 'Тестовая цитата', year: 2001 };
 let directory, server, origin, cookie;
 const fetchApi = (path, init) => fetch(origin + path, init);
-async function start() {
-  server = await createServer({ configFile: false, plugins: [questionsPlugin(directory, [QUESTIONS[0]], FILTER_OPTIONS, 'test-only')],
+async function start(seed = [QUESTIONS[0]]) {
+  server = await createServer({ configFile: false, plugins: [questionsPlugin(directory, seed, FILTER_OPTIONS, 'test-only')],
     server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
   await server.listen();
   origin = server.resolvedUrls.local[0] + 'api/';
@@ -43,6 +44,35 @@ function save(question, id, file) {
 }
 const bank = async () => (await fetchApi('questions')).json();
 const remove = id => fetchApi('questions/' + id, { method: 'DELETE', headers: { cookie } });
+
+test('обновление старого банка сохраняет изменения и удаления редактора', async () => {
+  await server.close();
+  const seed = QUESTIONS.filter(q => q.format === 'input').slice(0, 3);
+  const db = new DatabaseSync(join(directory, 'questions.sqlite'));
+  db.exec('CREATE TABLE questions(id TEXT PRIMARY KEY, body TEXT NOT NULL)');
+  for (const q of seed.slice(0, 2)) {
+    const original = { ...q, format: undefined, aliases: undefined };
+    if (q === seed[1]) original.year = 1995;
+    db.prepare('INSERT INTO questions VALUES (?, ?)').run(q.id, JSON.stringify(original));
+  }
+  db.close();
+  await start(seed);
+  const rows = await bank();
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toEqual(seed[0]);
+  expect(rows[1].year).toBe(1995);
+  expect(rows[1].format).toBeUndefined();
+});
+
+test('сохраняет свободный ввод без вариантов и проверяет допустимые названия', async () => {
+  await authenticate();
+  const typed = { ...draft, format: 'input', options: [], aliases: ['Brat 2'] };
+  const created = await (await save(typed)).json();
+  expect(created).toMatchObject({ format: 'input', options: [], aliases: ['Brat 2'] });
+  expect((await save({ ...typed, aliases: ['...'] }, created.id)).status).toBe(400);
+  expect((await save(draft, created.id)).status).toBe(200);
+  expect((await bank()).find(q => q.id === created.id).format).toBe('choice');
+});
 
 test('изменения доступны только во время сессии редактора', async () => {
   expect((await bank()).length).toBe(1);

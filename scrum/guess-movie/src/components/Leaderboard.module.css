@@ -26,3 +26,10 @@
   border-radius: var(--radius-sm);
   font: inherit;
 }
+
+@media (max-width: 560px) {
+  .panel { padding: var(--space-3); }
+  .panel h2 { font-size: 1.25rem; }
+  .panel th, .panel td { padding: 8px 4px; }
+  .form button, .form label { width: 100%; flex: auto; }
+}

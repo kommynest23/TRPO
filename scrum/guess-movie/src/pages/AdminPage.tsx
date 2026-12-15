@@ -81,7 +81,8 @@ export function AdminPage() {
         {bank?.length === 0 && <p>В банке пока нет вопросов.</p>}
         <ul className={styles.list}>{bank?.map(q => <li key={q.id}>
           <div><strong>{q.correct}</strong> · {q.year}
-            <small>{QUESTION_TYPE_LABELS[q.type]} · {GENRE_LABELS[q.genre]} · {DIFFICULTY_LABELS[q.difficulty]}</small></div>
+            <small>{QUESTION_TYPE_LABELS[q.type]} · {GENRE_LABELS[q.genre]} · {DIFFICULTY_LABELS[q.difficulty]}
+              {' · '}{q.format === 'input' ? 'Свободный ввод' : 'Выбор ответа'}</small></div>
           <div className={styles.actions}>
             <Button variant="secondary" disabled={busy} onClick={() => open(q)}>Редактировать</Button>
             <Button variant="secondary" disabled={busy} onClick={() => remove(q)}>Удалить</Button>
