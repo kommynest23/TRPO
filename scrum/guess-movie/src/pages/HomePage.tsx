@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuestionBank } from '../game/useQuestionBank';
 import { Button } from '../components/Button';
 import { Leaderboard } from '../components/Leaderboard';
 import { ScoringRules } from '../components/ScoringRules';
@@ -10,6 +11,7 @@ const TYPE_ICONS = { frame: '🎞', poster: '🖼', quote: '💬', soundtrack: '
 
 export function HomePage() {
   const navigate = useNavigate();
+  const { bank, status } = useQuestionBank();
 
   return (
     <main className={styles.page}>
@@ -23,13 +25,15 @@ export function HomePage() {
       <ScoringRules />
 
       <div className={styles.actions}>
-        <Button size="lg" onClick={() => navigate('/play', { state: { ranked: true } })} autoFocus>
+        <Button size="lg" disabled={!bank || bank.length < ROUND_SIZE} onClick={() => navigate('/play', { state: { ranked: true } })} autoFocus>
           ▶ Играть
         </Button>
         <Button size="lg" variant="secondary" onClick={() => navigate('/catalog')}>
           Каталог викторин
         </Button>
       </div>
+      {status && <p role="status">{status}</p>}
+      {bank && bank.length < ROUND_SIZE && <p>Для рейтинговой игры не хватает вопросов: {ROUND_SIZE - bank.length}.</p>}
 
       <Leaderboard />
       <ul className={styles.types}>
@@ -39,6 +43,7 @@ export function HomePage() {
           </li>
         ))}
       </ul>
+      <Link to="/admin" className={styles.editorLink}>Для редактора</Link>
     </main>
   );
 }

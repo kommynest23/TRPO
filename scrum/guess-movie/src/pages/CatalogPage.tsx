@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { ScoringRules } from '../components/ScoringRules';
-import { QUESTIONS } from '../data/questions';
+import { useQuestionBank } from '../game/useQuestionBank';
 import { FILTER_OPTIONS, filterQuestions, readFilters } from '../game/filters';
 import { ROUND_SIZE } from '../game/quiz';
 import type { QuestionType } from '../types/question';
@@ -24,7 +24,8 @@ export function CatalogPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
-  const questions = filterQuestions(QUESTIONS, filters);
+  const { bank, status } = useQuestionBank();
+  const questions = filterQuestions(bank ?? [], filters);
   const typeCounts = new Map<QuestionType, number>();
   for (const { type } of questions) {
     typeCounts.set(type, (typeCounts.get(type) ?? 0) + 1);
@@ -76,7 +77,7 @@ export function CatalogPage() {
       </div>
 
       <p className={styles.status} role="status">
-        {rounds.length ? `Доступно викторин: ${rounds.length}` : 'По выбранным фильтрам викторин нет.'}
+        {status || (rounds.length ? `Доступно викторин: ${rounds.length}` : 'По выбранным фильтрам викторин нет.')}
       </p>
       {rounds.length > 0 && (
         <>
