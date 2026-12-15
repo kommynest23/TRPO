@@ -42,6 +42,12 @@ button {
   color: inherit;
 }
 
+@media (max-width: 560px) {
+  :root { --media-height: clamp(165px, 31svh, 260px); }
+  main { min-width: 0; overflow-wrap: anywhere; }
+  input, select, textarea { min-width: 0; max-width: 100%; }
+}
+
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;

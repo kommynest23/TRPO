@@ -1,0 +1,24 @@
+.card {
+  width: min(100%, 24rem);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.card img {
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.actions a {
+  color: var(--color-accent);
+  padding: var(--space-3);
+}

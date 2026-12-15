@@ -23,8 +23,10 @@ export interface Question {
   id: string;
   type: QuestionType;
   media: QuestionMedia;
-  /** Ровно четыре варианта, один из них совпадает с `correct`. */
-  options: [string, string, string, string];
+  /** В старых записях отсутствие формата означает выбор из четырёх вариантов. */
+  format?: 'choice' | 'input';
+  aliases?: string[];
+  options: string[];
   /** Название фильма — правильный ответ. */
   correct: string;
   /** Год выхода — показывается на экране правильного ответа. */

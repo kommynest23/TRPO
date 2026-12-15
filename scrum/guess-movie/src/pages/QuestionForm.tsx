@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Button } from '../components/Button';
 import { QuestionMedia } from '../components/QuestionMedia';
 import { DIFFICULTY_LABELS, GENRE_LABELS, QUESTION_TYPE_LABELS, type Question, type QuestionType } from '../types/question';
@@ -14,6 +14,11 @@ interface Props {
 export function QuestionForm({ question, busy, onSave, onCancel }: Props) {
   const [type, setType] = useState<QuestionType>(question?.type ?? 'quote');
   const media = question?.media;
+  const [typed, setTyped] = useState(question?.format === 'input');
+  const [aliases, setAliases] = useState(() =>
+    (question?.aliases?.length ? question.aliases : ['']).map((value, id) => ({ id, value })),
+  );
+  const nextId = useRef(aliases.length);
   const kind = type === 'soundtrack' ? 'audio' : 'image';
   const keepMedia = media?.kind === kind;
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -23,7 +28,9 @@ export function QuestionForm({ question, busy, onSave, onCancel }: Props) {
     const data = new FormData();
     data.set('question', JSON.stringify({
       type, genre: fields.get('genre'), difficulty: fields.get('difficulty'), year: Number(fields.get('year')),
-      options, correct: options[Number(fields.get('answer'))], text: fields.get('quote'),
+      format: typed ? 'input' : 'choice', options, text: fields.get('quote'),
+      correct: typed ? fields.get('title') : options[Number(fields.get('answer'))],
+      aliases: fields.getAll('aliases').map(value => String(value).trim()).filter(Boolean),
     }));
     const file = fields.get('file');
     if (file instanceof File && file.name) data.set('file', file);
@@ -50,12 +57,34 @@ export function QuestionForm({ question, busy, onSave, onCancel }: Props) {
           <input type="file" name="file" required={!keepMedia} accept={kind === 'audio' ? 'audio/mpeg,.mp3' : 'image/jpeg,image/png'} />
         </label>
       </div>}
-    <fieldset><legend>Варианты ответа</legend>
+    <label>Формат ответа
+      <select value={typed ? 'input' : 'choice'} onChange={event => setTyped(event.target.value === 'input')}>
+        <option value="choice">Выбор из четырёх вариантов</option>
+        <option value="input">Свободный ввод</option>
+      </select>
+    </label>
+    <fieldset hidden={!typed} disabled={!typed}>
+      <legend>Свободный ввод</legend>
+      <label>Правильное название фильма<input name="title" required maxLength={200} defaultValue={question?.correct} /></label>
+      <p>Другие допустимые ответы</p>
+      {aliases.map(({ id, value }, index) => (
+        <div className={styles.answer} key={id}>
+          <input name="aliases" maxLength={200} defaultValue={value}
+            aria-label={`Допустимый ответ ${index + 1}`} placeholder="Другой вариант названия" />
+          <Button variant="secondary" aria-label={`Удалить ответ ${index + 1}`}
+            onClick={() => setAliases(aliases.filter(alias => alias.id !== id))}>×</Button>
+        </div>
+      ))}
+      <Button variant="secondary" onClick={() => setAliases([...aliases, { id: nextId.current++, value: '' }])}>
+        + Добавить ответ
+      </Button>
+    </fieldset>
+    <fieldset hidden={typed} disabled={typed}><legend>Варианты ответа</legend>
       <p>Отметьте правильный ответ.</p>
       {[0, 1, 2, 3].map(i => <div key={i} className={styles.answer}>
         <input type="radio" name="answer" required value={i} aria-label={`Правильный вариант ${i + 1}`}
-          defaultChecked={question ? question.options[i] === question.correct : i === 0} />
-        <input name="option" required maxLength={200} aria-label={`Вариант ${i + 1}`} placeholder={`Название фильма ${i + 1}`} defaultValue={question?.options[i]} />
+          defaultChecked={question?.options.length ? question.options[i] === question.correct : i === 0} />
+        <input name="option" required maxLength={200} aria-label={`Вариант ${i + 1}`} placeholder={`Название фильма ${i + 1}`} defaultValue={question?.options[i] ?? (i === 0 ? question?.correct : '')} />
       </div>)}
     </fieldset>
     <div className={styles.actions}><Button type="submit" disabled={busy}>Сохранить</Button>

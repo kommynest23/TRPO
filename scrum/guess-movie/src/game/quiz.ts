@@ -3,11 +3,26 @@ import { shuffle } from './shuffle';
 
 export const ROUND_SIZE = 10;
 export const ANSWER_TIME_SEC = 15;
+export const INPUT_TIME_SEC = 30;
 export const REVEAL_TIME_SEC = 3;
 export const BASE_POINTS = 100;
 export const MAX_SPEED_BONUS = 50;
 export const SPEED_BONUS_GRACE_SEC = 2;
-export const SPEED_BONUS_DECAY_SEC = ANSWER_TIME_SEC - SPEED_BONUS_GRACE_SEC;
+export function answerTime(question: Question) {
+  return question.format === 'input' ? INPUT_TIME_SEC : ANSWER_TIME_SEC;
+}
+
+export function normalizeTitle(title: string) {
+  return title.normalize('NFKC').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+function matches(question: Question, selected: string | null) {
+  if (selected === null) return false;
+  if (question.format !== 'input') return selected === question.correct;
+  const title = normalizeTitle(selected);
+  return title.length > 0 && [question.correct, ...(question.aliases ?? [])]
+    .some(value => normalizeTitle(value) === title);
+}
 
 /**
  * Собирает смешанный раунд: вопросы разных типов берутся по очереди
@@ -27,11 +42,19 @@ export function buildRound(
   }
 
   const picked: Question[] = [];
+  const count = Math.min(size, bank.length);
+  const available = bank.filter(q => q.format === 'input').length;
+  let inputs = Math.max(count - (bank.length - available), Math.min(available, Math.round(count * 3 / ROUND_SIZE)));
+  let choices = count - inputs;
   const queues = shuffle([...groups.values()], rng);
-  while (picked.length < size && queues.some((g) => g.length > 0)) {
+  while (picked.length < count) {
     for (const queue of queues) {
-      const next = queue.shift();
-      if (next && picked.length < size) picked.push(next);
+      const index = queue.findIndex(q => q.format === 'input' ? inputs > 0 : choices > 0);
+      if (index < 0) continue;
+      const [next] = queue.splice(index, 1);
+      if (next.format === 'input') inputs--;
+      else choices--;
+      picked.push(next);
     }
   }
 
@@ -70,7 +93,7 @@ export function createQuizState(questions: Question[], now: number): QuizState {
     questions,
     index: 0,
     phase: 'answering',
-    deadline: now + ANSWER_TIME_SEC * 1000,
+    deadline: now + answerTime(questions[0]) * 1000,
     answers: [],
     score: 0,
   };
@@ -84,8 +107,9 @@ export function quizReducer(state: QuizState, action: QuizAction): QuizState {
       const question = state.questions[state.index];
       const remainingMs = action.type === 'answer' ? state.deadline - action.now : 0;
       const selected = action.type === 'answer' && remainingMs > 0 ? action.option : null;
-      const correct = selected === question.correct;
-      const fraction = Math.min(1, remainingMs / (SPEED_BONUS_DECAY_SEC * 1000));
+      const correct = matches(question, selected);
+      const decay = answerTime(question) - SPEED_BONUS_GRACE_SEC;
+      const fraction = Math.min(1, remainingMs / (decay * 1000));
       const points = correct ? BASE_POINTS + Math.round(MAX_SPEED_BONUS * fraction) : 0;
       return {
         ...state,
@@ -102,7 +126,7 @@ export function quizReducer(state: QuizState, action: QuizAction): QuizState {
         ...state,
         index: nextIndex,
         phase: 'answering',
-        deadline: action.now + ANSWER_TIME_SEC * 1000,
+        deadline: action.now + answerTime(state.questions[nextIndex]) * 1000,
       };
     }
   }

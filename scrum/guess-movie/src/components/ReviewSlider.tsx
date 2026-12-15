@@ -92,13 +92,15 @@ export function ReviewSlider({ items, index, onIndexChange }: Props) {
               <QuestionMedia media={question.media} />
 
               <p className={`${styles.verdict} ${correct ? styles.ok : styles.fail}`}>
-                {correct ? '✓ Верно' : selected ? `✗ Ваш ответ: ${selected}` : '✗ Время вышло'}
+                {correct ? '✓ Верно' : selected ? '✗ Неверно' : '✗ Время вышло'}
+                {selected && (!correct || question.format === 'input') && <span>Ваш ответ: {selected}</span>}
                 <span className={styles.answer}>
                   {question.correct} ({question.year})
                 </span>
               </p>
 
-              <AnswerOptions options={question.options} correct={question.correct} selected={selected} revealed />
+              {question.format !== 'input' &&
+                <AnswerOptions options={question.options} correct={question.correct} selected={selected} revealed />}
             </article>
           ))}
         </div>

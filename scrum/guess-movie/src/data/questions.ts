@@ -41,6 +41,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 'q-forrest-gump',
+    format: 'input', aliases: ['Forrest Gump', 'Форест Гамп'],
     type: 'quote',
     media: { kind: 'text', text: 'Жизнь как коробка шоколадных конфет: никогда не знаешь, какая начинка тебе попадётся.' },
     options: ['Форрест Гамп', 'Зелёная миля', 'Человек дождя', 'Побег из Шоушенка'],
@@ -61,6 +62,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 'q-star-wars',
+    format: 'input', aliases: ['Star Wars'],
     type: 'quote',
     media: { kind: 'text', text: 'Да пребудет с тобой Сила.' },
     options: ['Звёздный путь', 'Звёздные войны', 'Дюна', 'Стражи Галактики'],
@@ -73,6 +75,7 @@ export const QUESTIONS: Question[] = [
   // ---------- Кадры ----------
   {
     id: 'f-matrix',
+    format: 'input', aliases: ['The Matrix', 'Matrix'],
     type: 'frame',
     media: { kind: 'image', src: '/media/frames/matrix.jpg', alt: 'Кадр из фильма' },
     options: ['Матрица', 'Тёмный город', 'Эквилибриум', 'Начало'],
@@ -93,6 +96,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 'f-interstellar',
+    format: 'input', aliases: ['Interstellar', 'Интерстелар'],
     type: 'frame',
     media: { kind: 'image', src: '/media/frames/interstellar.jpg', alt: 'Кадр из фильма' },
     options: ['Марсианин', 'Гравитация', 'Интерстеллар', 'Прибытие'],
@@ -125,6 +129,7 @@ export const QUESTIONS: Question[] = [
   // ---------- Постеры ----------
   {
     id: 'p-shrek',
+    format: 'input', aliases: ['Shrek'],
     type: 'poster',
     media: { kind: 'image', src: '/media/posters/shrek.jpg', alt: 'Постер фильма' },
     options: ['Шрек', 'Мадагаскар', 'Ледниковый период', 'Как приручить дракона'],
@@ -165,6 +170,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 'p-home-alone',
+    format: 'input', aliases: ['Home Alone'],
     type: 'poster',
     media: { kind: 'image', src: '/media/posters/home-alone.jpg', alt: 'Постер фильма' },
     options: ['Один дома', 'Маска', 'Миссис Даутфайр', 'Деннис-мучитель'],
@@ -207,6 +213,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: 's-inception',
+    format: 'input', aliases: ['Inception'],
     type: 'soundtrack',
     media: { kind: 'audio', src: '/media/soundtracks/inception.mp3' },
     options: ['Престиж', 'Довод', 'Начало', 'Остров проклятых'],

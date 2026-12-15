@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypt
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { isDeepStrictEqual } from 'node:util';
 
 const fileLimit = 8 * 1024 * 1024;
 const sessionSeconds = 8 * 3600;
@@ -20,6 +21,20 @@ function openBank(directory, seed) {
       db.exec('CREATE TABLE questions(id TEXT PRIMARY KEY, body TEXT NOT NULL)');
       const insert = db.prepare('INSERT INTO questions VALUES (?, ?)');
       for (const q of seed) insert.run(q.id, JSON.stringify(q));
+    }
+    if (db.prepare('PRAGMA user_version').get().user_version === 0) {
+      // Переводим только исходные вопросы, которые редактор ещё не менял.
+      const read = db.prepare('SELECT body FROM questions WHERE id=?');
+      const update = db.prepare('UPDATE questions SET body=? WHERE id=?');
+      for (const q of seed) {
+        if (q.format !== 'input') continue;
+        const row = read.get(q.id);
+        const original = { ...q };
+        delete original.format;
+        delete original.aliases;
+        if (row && isDeepStrictEqual(JSON.parse(row.body), original)) update.run(JSON.stringify(q), q.id);
+      }
+      db.exec('PRAGMA user_version = 1');
     }
     db.exec('CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, mime TEXT NOT NULL, content BLOB NOT NULL); COMMIT');
     return db;
@@ -61,11 +76,22 @@ async function readQuestion(req, choices) {
     throw new ApiError(400, 'Выберите тип, жанр и сложность.');
   const { type, genre, difficulty, year } = input;
   if (!Number.isInteger(year) || year < 1 || year > 9999) throw new ApiError(400, 'Укажите корректный год фильма.');
-  if (!Array.isArray(input.options) || input.options.length !== 4) throw new ApiError(400, 'Укажите четыре ответа.');
-  const options = input.options.map(option => clean(option, 200));
+  const { format = 'choice' } = input;
   const correct = clean(input.correct, 200);
-  if (!options.includes(correct) || new Set(options.map(s => s.toLowerCase())).size !== 4)
-    throw new ApiError(400, 'Введите четыре разных ответа и отметьте правильный.');
+  let options = [];
+  let aliases = [];
+  if (format === 'input') {
+    const alternatives = input.aliases ?? [];
+    if (!Array.isArray(alternatives)) throw new ApiError(400, 'Проверьте список допустимых ответов.');
+    aliases = alternatives.map(value => clean(value, 200));
+    if ([correct, ...aliases].some(title => !/[\p{L}\p{N}]/u.test(title)))
+      throw new ApiError(400, 'Название должно содержать буквы или цифры.');
+  } else if (format === 'choice') {
+    if (!Array.isArray(input.options) || input.options.length !== 4) throw new ApiError(400, 'Укажите четыре ответа.');
+    options = input.options.map(option => clean(option, 200));
+    if (!options.includes(correct) || new Set(options.map(s => s.toLowerCase())).size !== 4)
+      throw new ApiError(400, 'Введите четыре разных ответа и отметьте правильный.');
+  } else throw new ApiError(400, 'Выберите формат ответа.');
   const file = form.get('file');
   let upload;
   if (file) {
@@ -77,7 +103,7 @@ async function readQuestion(req, choices) {
     upload = { bytes, mime };
   }
   const text = type === 'quote' ? clean(input.text, 2000) : undefined;
-  return { fields: { type, genre, difficulty, year, correct, options }, text, upload };
+  return { fields: { type, genre, difficulty, year, correct, options, format, aliases }, text, upload };
 }
 
 export function questionsPlugin(directory, seed, choices, password = process.env.EDITOR_PASSWORD) {

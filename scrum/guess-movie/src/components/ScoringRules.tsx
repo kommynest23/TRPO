@@ -1,13 +1,10 @@
 import {
   BASE_POINTS,
   MAX_SPEED_BONUS,
-  SPEED_BONUS_DECAY_SEC,
   SPEED_BONUS_GRACE_SEC,
 } from '../game/quiz';
 import styles from './ScoringRules.module.css';
 
-const halfTime = (SPEED_BONUS_DECAY_SEC / 2).toLocaleString('ru-RU');
-const halfBonus = Math.round(MAX_SPEED_BONUS / 2);
 
 export function ScoringRules() {
   return (
@@ -18,10 +15,8 @@ export function ScoringRules() {
       </p>
       <p>
         Первые {SPEED_BONUS_GRACE_SEC} секунды бонус составляет {MAX_SPEED_BONUS} очков.
-        Затем он уменьшается пропорционально оставшемуся времени. Умножьте {MAX_SPEED_BONUS}
-        {' '}на оставшиеся секунды, разделите на {SPEED_BONUS_DECAY_SEC} и округлите до ближайшего целого.
-        Например, если в момент верного ответа оставалось {halfTime} секунды, бонус составит {halfBonus},
-        {' '}всего — {BASE_POINTS + halfBonus} очков.
+        Затем он равномерно уменьшается до нуля за оставшиеся 13 секунд при выборе ответа
+        или за 28 секунд при вводе названия.
       </p>
     </aside>
   );

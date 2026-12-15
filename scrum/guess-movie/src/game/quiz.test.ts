@@ -16,6 +16,14 @@ describe('банк вопросов', () => {
 });
 
 describe('buildRound', () => {
+  it('сочетает семь вопросов с выбором и три с вводом и заполняет нехватку без повторов', () => {
+    const round = buildRound(QUESTIONS);
+    expect(round.filter(q => q.format === 'input')).toHaveLength(3);
+    const choices = QUESTIONS.filter(q => q.format !== 'input');
+    const typed = QUESTIONS.filter(q => q.format === 'input');
+    expect(buildRound([...choices, typed[0]]).filter(q => q.format === 'input')).toHaveLength(1);
+    expect(buildRound(typed)).toHaveLength(typed.length);
+  });
   it('собирает раунд нужного размера без повторов', () => {
     const round = buildRound(QUESTIONS);
     expect(round).toHaveLength(ROUND_SIZE);
@@ -39,6 +47,17 @@ describe('buildRound', () => {
 });
 
 describe('quizReducer', () => {
+  it('даёт 30 секунд на ввод и проверяет название и альтернативы с нормализацией', () => {
+    const question = { ...QUESTIONS[0], format: 'input' as const, correct: 'Ёлки 2', aliases: ['Yolki 2'], options: [] };
+    const initial = createQuizState([question, QUESTIONS[1]], 0);
+    expect(initial.deadline).toBe(30000);
+    const answer = (option: string, now = 16000) => quizReducer(initial, { type: 'answer', option, now });
+    expect(answer('  «ЕЛКИ-2» ').score).toBe(125);
+    expect(answer('YOLKI2', 2000).score).toBe(150);
+    expect(answer('Ёлки').score).toBe(0);
+    expect(answer('Ёлки 2', 30000).answers[0].selected).toBeNull();
+    expect(quizReducer(answer('Елки 2'), { type: 'next', now: 20000 }).deadline).toBe(35000);
+  });
   const questions = QUESTIONS.slice(0, 2);
   const start = 1000;
   const deadline = start + ANSWER_TIME_SEC * 1000;

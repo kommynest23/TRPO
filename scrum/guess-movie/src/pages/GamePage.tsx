@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useReducer } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
+import { Button } from '../components/Button';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AnswerOptions } from '../components/AnswerOptions';
 import { QuestionMedia } from '../components/QuestionMedia';
 import { RevealPanel, type RevealStatus } from '../components/RevealPanel';
 import { Timer } from '../components/Timer';
 import { useQuestionBank } from '../game/useQuestionBank';
+import { useRoundMedia } from '../game/useRoundMedia';
 import { filterQuestions, readFilters } from '../game/filters';
 import {
-  ANSWER_TIME_SEC,
+  answerTime,
+  normalizeTitle,
   buildRound,
   createQuizState,
   quizReducer,
@@ -20,22 +23,63 @@ import styles from './GamePage.module.css';
 
 export function GamePage() {
   const { key, search, state } = useLocation();
-  const { bank, status } = useQuestionBank();
-  if (!bank) return <main className={styles.page}><Link to="/">На главную</Link><p role="status">{status}</p></main>;
+  const { bank, error } = useQuestionBank();
+  if (!bank) return <RoundLoading error={error} />;
   if (state?.ranked && bank.length < ROUND_SIZE) return <Navigate to="/" replace />;
   const questions = filterQuestions(bank, readFilters(new URLSearchParams(search)));
   if (!questions.length) return <Navigate to={{ pathname: '/catalog', search }} replace />;
-  return <QuizRound key={key} bank={questions} search={search} ranked={state?.ranked === true && !search} />;
+  return <PrepareRound key={key} bank={questions} search={search} ranked={state?.ranked === true && !search} />;
 }
 
-function QuizRound({ bank, search, ranked }: { bank: Question[]; search: string; ranked: boolean }) {
+function RoundLoading({ progress, error, onRetry, onContinue }: {
+  progress?: number;
+  error?: string;
+  onRetry?: () => void;
+  onContinue?: () => void;
+}) {
+  return (
+    <main className={styles.page}>
+      <header><Link to="/" className={styles.logo}>Угадай кино</Link></header>
+      <section className={styles.loading}>
+        <h1>{error ? 'Загрузка прервана' : 'Готовим раунд'}</h1>
+        {error ? <>
+          <p role="alert">{error}</p>
+          <Button onClick={onRetry ?? (() => window.location.reload())}>Повторить</Button>
+          {onContinue && <Button variant="secondary" onClick={onContinue}>Играть как есть</Button>}
+        </> : <>
+          <progress aria-label="Подготовка раунда" max={100} value={progress} />
+          <div className={styles.caption}>
+            <span>{progress === undefined ? 'Подбираем вопросы' : 'Загружаем кадры и звук'}</span>
+            {progress !== undefined && <strong>{progress}%</strong>}
+          </div>
+        </>}
+      </section>
+    </main>
+  );
+}
+
+interface RoundProps { bank: Question[]; search: string; ranked: boolean }
+
+function PrepareRound({ bank, search, ranked }: RoundProps) {
+  const [round] = useState(() => buildRound(bank));
+  const { urls, progress, failed, retry } = useRoundMedia(round);
+  const [skip, setSkip] = useState(false);
+  if (!urls) return <RoundLoading progress={progress} />;
+  if (failed && !skip) return <RoundLoading error="Часть файлов не загрузилась. Попробуйте ещё раз или продолжите игру."
+    onRetry={retry} onContinue={() => setSkip(true)} />;
+  return <QuizRound bank={round} search={search} ranked={ranked} urls={urls} />;
+}
+
+function QuizRound({ bank, search, ranked, urls }: RoundProps & { urls: Map<string, string> }) {
   const navigate = useNavigate();
   const [state, dispatch] = useReducer(quizReducer, undefined, () =>
-    createQuizState(buildRound(bank), performance.now()),
+    createQuizState(bank, performance.now()),
   );
 
   const { questions, index, phase, deadline, answers, score } = state;
   const question = questions[index];
+  const media = question.media;
+  const prepared = media.kind === 'text' ? media : { ...media, src: urls.get(media.src) ?? media.src };
   const answer = phase === 'reveal' ? answers[index] : undefined;
 
   const handleSelect = useCallback(
@@ -75,7 +119,7 @@ function QuizRound({ bank, search, ranked }: { bank: Question[]; search: string;
 
   // Ответ с клавиатуры: клавиши 1–4.
   useEffect(() => {
-    if (phase !== 'answering') return;
+    if (phase !== 'answering' || question.format === 'input') return;
     const onKey = (e: KeyboardEvent) => {
       const n = Number(e.key);
       if (n >= 1 && n <= question.options.length) handleSelect(question.options[n - 1]);
@@ -112,7 +156,7 @@ function QuizRound({ bank, search, ranked }: { bank: Question[]; search: string;
         </div>
 
         <div className={styles.stage}>
-          <QuestionMedia media={question.media} autoPlay />
+          <QuestionMedia media={prepared} autoPlay />
           {phase === 'reveal' && (
             <RevealPanel
               status={revealStatus}
@@ -129,17 +173,19 @@ function QuizRound({ bank, search, ranked }: { bank: Question[]; search: string;
         {/* Слот таймера фиксированной высоты — после ответа место остаётся, вёрстка не сдвигается. */}
         <div className={styles.timerSlot}>
           {phase === 'answering' && (
-            <Timer deadline={deadline} durationSec={ANSWER_TIME_SEC} onExpire={handleTimeout} />
+            <Timer deadline={deadline} durationSec={answerTime(question)} onExpire={handleTimeout} />
           )}
         </div>
 
-        <AnswerOptions
+        {question.format === 'input' ? (
+          <TitleAnswer disabled={phase !== 'answering'} onAnswer={handleSelect} />
+        ) : <AnswerOptions
           options={question.options}
           correct={question.correct}
           selected={answer?.selected ?? null}
           revealed={phase === 'reveal'}
           onSelect={handleSelect}
-        />
+        />}
       </section>
     </main>
   );
@@ -149,4 +195,20 @@ function QuizRound({ bank, search, ranked }: { bank: Question[]; search: string;
 function makeRoundId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function TitleAnswer({ disabled, onAnswer }: { disabled: boolean; onAnswer: (value: string) => void }) {
+  const [title, setTitle] = useState('');
+  const valid = normalizeTitle(title).length > 0;
+  return (
+    <form className={styles.entry} onSubmit={event => {
+      event.preventDefault();
+      if (valid && !disabled) onAnswer(title.trim());
+    }}>
+      <input aria-label="Название фильма" placeholder="Название фильма" enterKeyHint="send"
+        autoComplete="off" maxLength={200} disabled={disabled} value={title}
+        onChange={event => setTitle(event.target.value)} />
+      <Button type="submit" disabled={!valid || disabled}>Ответить</Button>
+    </form>
+  );
 }
